@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090909">
+  <meta name="description" content="Mercedes Noir — интерактивная галерея с авторской 3D-реконструкцией Mercedes-Benz 300 SL Gullwing.">
+  <title>Mercedes-Benz 300 SL Gullwing — 3D-галерея</title>
+  <link rel="icon" href="assets/noir-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="editorial-fonts.css">
+  <link rel="stylesheet" href="editorial.css">
+  <script defer src="noir.js"></script>
+</head>
+<body>
+  <a class="skip" href="#panel-overview">Перейти к описанию</a>
+  <header class="masthead">
+    <a class="brand" href="#exhibit" aria-label="Mercedes Noir, к экспонату"><span class="brand-icon" aria-hidden="true">N</span><span>Noir<span class="brand-note">Автомобильная галерея</span></span></a>
+    <nav class="tabs" role="tablist" aria-label="Режим просмотра">
+      <button type="button" class="view-tab" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true">Обзор</button>
+      <button type="button" class="view-tab" role="tab" id="tab-details" aria-controls="panel-details" aria-selected="false" tabindex="-1">Детали</button>
+    </nav>
+    <a class="full-view" aria-label="Открыть мастерскую на весь экран" href="garage/index.html?hero=1" target="_blank" rel="noopener noreferrer">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <span>На весь экран</span>
+    </a>
+  </header>
+
+  <main>
+    <section class="live" id="exhibit" aria-labelledby="main-title" tabindex="-1">
+      <iframe id="noir-live" class="live-view" src="garage/index.html?hero=1" title="Mercedes-Benz 300 SL Gullwing, интерактивная 3D-модель" allowfullscreen></iframe>
+      <div class="live-glow" aria-hidden="true"></div>
+      <div class="live-title">
+        <p class="eyebrow">Авторская 3D-реконструкция</p>
+        <h1 id="main-title">Mercedes-Benz</h1>
+        <p class="live-subline">300 SL Gullwing <span>W 198 · 1954–1957</span></p>
+      </div>
+      <output class="stage-label" id="inspect-state" aria-live="polite"></output>
+      <noscript><p class="no-script">Для 3D нужна поддержка JavaScript. <a href="garage/index.html?hero=1">Открыть гараж отдельно</a>.</p></noscript>
+    </section>
+
+    <section class="details frame" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+      <div class="details-lead">
+        <div>
+          <p class="eyebrow">300 SL Gullwing</p>
+          <h2 id="overview-title">Крылья чайки</h2>
+        </div>
+        <p>Высокие борта трубчатой рамы 300 SL не оставляли места для обычных дверей. Так появились «крылья чайки». Откройте их, загляните в салон и рассмотрите тёмно-красное купе с любого ракурса.</p>
+      </div>
+      <dl class="guide">
+        <div><dt>Повернуть</dt><dd>Потяните мышью или одним пальцем.</dd></div>
+        <div><dt>Приблизить</dt><dd>Используйте колесо мыши или жест двумя пальцами.</dd></div>
+        <div><dt>Разобрать</dt><dd>Нажмите «Разобрать». Кнопка «Собрать» вернёт детали на место.</dd></div>
+      </dl>
+      <button class="text-btn" type="button" id="jump-details">Открыть список деталей</button>
+    </section>
+
+    <section class="details frame parts" id="panel-details" role="tabpanel" aria-labelledby="tab-details" hidden>
+      <div class="details-lead">
+        <div>
+          <p class="eyebrow">Устройство автомобиля</p>
+          <h2 id="details-title" tabindex="-1">Детали</h2>
+        </div>
+        <p>Выберите узел. Камера в мастерской покажет его крупнее, а при необходимости разнесёт соседние детали.</p>
+      </div>
+      <div class="part-groups">
+        <section class="part-group" aria-labelledby="parts-exterior">
+          <h3 id="parts-exterior">Кузов и салон</h3>
+          <button type="button" class="part" data-part="body"><strong>Кузов</strong><span>Тёмно-красный кузов и боковые жабры</span></button>
+          <button type="button" class="part" data-part="hood"><strong>Капот</strong><span>Петли и моторный отсек</span></button>
+          <button type="button" class="part" data-part="doors"><strong>Двери Gullwing</strong><span>Открываются вверх</span></button>
+          <button type="button" class="part" data-part="cabin"><strong>Салон</strong><span>Два кресла, руль и приборы</span></button>
+        </section>
+        <section class="part-group" aria-labelledby="parts-power">
+          <h3 id="parts-power">Под кузовом</h3>
+          <button type="button" class="part" data-part="engine"><strong>Двигатель</strong><span>Рядная «шестёрка»</span></button>
+          <button type="button" class="part" data-part="chassis"><strong>Шасси</strong><span>Трубчатая рама</span></button>
+          <button type="button" class="part" data-part="exhaust"><strong>Выпуск</strong><span>Выхлопная трасса под кузовом</span></button>
+        </section>
+        <section class="part-group" aria-labelledby="parts-ride">
+          <h3 id="parts-ride">Колёса и свет</h3>
+          <button type="button" class="part" data-part="wheels"><strong>Колёса</strong><span>Диски и шины</span></button>
+          <button type="button" class="part" data-part="brakes"><strong>Тормоза</strong><span>Ребристый тормозной барабан</span></button>
+          <button type="button" class="part" data-part="lights"><strong>Фары</strong><span>Круглая передняя оптика</span></button>
+        </section>
+      </div>
+      <button class="text-btn" type="button" data-part="reset">Вернуть исходный вид</button>
+      <p class="parts-note">Показаны детали авторской 3D-реконструкции. Это не заводской каталог.</p>
+    </section>
+  </main>
+
+  <footer class="footer frame">
+    <div><span class="footer-mark">Mercedes Noir</span><p>Независимый демонстрационный проект. Не связан с Mercedes-Benz.</p><a class="source-note" href="https://media.mercedes-benz.com/en/article/35d4b3c7-87e9-4c0a-a536-7c4964268f72" target="_blank" rel="noopener noreferrer">История 300 SL в архиве Mercedes-Benz</a></div>
+    <a href="https://t.me/matvey_digital1" target="_blank" rel="noopener noreferrer">Портфолио Матвея</a>
+  </footer>
+</body>
+</html>

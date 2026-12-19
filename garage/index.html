@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>300 SL Gullwing · 3D-мастерская</title>
+<link rel="stylesheet" href="./garage.css">
+</head>
+<body>
+<main id="lab">
+ <div class="screen" id="screen">
+  <div class="screen-caption" aria-hidden="true"><span class="live"></span> ИНТЕРАКТИВНАЯ МОДЕЛЬ <span class="sep">/</span> <span id="model-name">300 SL Gullwing</span></div>
+  <div class="gamepad" aria-label="Управление масштабом и видом">
+   <button id="zi" type="button" disabled aria-label="Увеличить">+</button>
+   <button id="zo" type="button" disabled aria-label="Уменьшить">−</button>
+   <button id="reset" type="button" disabled aria-label="Сбросить вид" title="Сбросить вид">⟲</button>
+  </div>
+  <div id="mount" aria-label="3D-модель 300 SL Gullwing: вращайте стрелками, приближайте кнопками плюс и минус" tabindex="0" aria-busy="true"></div>
+  <p id="model-status" class="model-status" role="status">Загружаем 3D-модель…</p>
+  <div id="fallback" hidden role="status">Не удалось запустить 3D. Попробуйте открыть страницу в другом браузере.</div>
+  <div id="tip" class="tip">Потяните, чтобы повернуть · колесо или щипок для масштаба</div>
+ </div>
+ <div class="ctrl">
+  <div class="buttons" role="group" aria-label="Положение деталей">
+   <button id="hood" class="primary" type="button" disabled aria-pressed="false">Открыть капот</button>
+   <button id="doors" type="button" disabled aria-pressed="false">Открыть двери</button>
+   <button id="parts" type="button" disabled aria-pressed="false">Разобрать</button>
+  </div>
+  <div class="detail">
+   <p id="state" role="status" aria-live="polite">Осмотр автомобиля</p>
+   <p class="fine">Авторская 3D-реконструкция, не заводская модель.</p>
+  </div>
+ </div>
+</main>
+<script type="module" src="./garage.js"></script>
+</body></html>
