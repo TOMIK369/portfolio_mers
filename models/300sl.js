@@ -25,12 +25,17 @@ export function build(T,root,{density=1,lite=false}={}) {
   const prism=m('Reflector facets',0x949da6,.63,.24,'chrome');
   const signal=m('Warm indicator glass',0xac783f,.31,.26,'lamp',{clearcoat:1});
   const rearTint=m('Red rear lens',0x733738,.30,.23,'lamp',{clearcoat:1});
-  const leather=m('Oxblood leather',0x57332b,.02,.60,'leather');
-  const piping=m('Seat piping',0x805448,.01,.58,'leather');
-  const ivory=m('Ivory steering rim',0xd1c4a4,.10,.37,'plastic');
-  const liner=m('Felt and woven carpet',0x262525,.02,.83,'dark');
+  const leather=m('Cognac leather',0x803615,.02,.60,'leather');
+  const piping=m('Seat piping',0xd79554,.01,.58,'leather');
+  const ivory=m('Ivory steering rim',0xf6dda4,.10,.37,'ivory');
+  const liner=m('Felt and woven carpet',0x252831,.02,.83,'carpet');
   const white=m('Dial markings',0xeae7d9,.08,.56,'lamp');
-  const all=[silver,silverDark,chrome,metal,darkMetal,rubber,tyreDetail,gasket,black,glass,lamp,prism,signal,rearTint,leather,piping,ivory,liner,white];
+  const windowSeal=new T.MeshLambertMaterial({color:0x090909,side:T.DoubleSide});
+  windowSeal.name='Matte window seal';windowSeal.userData.surface='rubber';
+  const shelfFelt=new T.MeshLambertMaterial({color:0x1c1c1c,side:T.DoubleSide});
+  shelfFelt.name='Charcoal parcel shelf';shelfFelt.userData.surface='dark';
+  const dashHide=m('Dark saddle upper roll',0x522712,.01,.73,'leather');
+  const all=[windowSeal,shelfFelt,dashHide,silver,silverDark,chrome,metal,darkMetal,rubber,tyreDetail,gasket,black,glass,lamp,prism,signal,rearTint,leather,piping,ivory,liner,white];
 
   const group=(parent,name)=>{const a=new T.Group();a.name=name;parent.add(a);return a;};
   const add=(parent,geo,mat,x=0,y=0,z=0)=>{const a=new T.Mesh(geo,mat);a.position.set(x,y,z);parent.add(a);return a;};
@@ -158,9 +163,20 @@ export function build(T,root,{density=1,lite=false}={}) {
       surface(sideBody,7,44,(u,v)=>{
         const z=zz+lerp(-archEnd+.001,archEnd-.001,(1-Math.cos(Math.PI*v))*.5);
         const y=archAt(z)-.001;
-        const x=s*(sx(z,y)-u*.143);
+        const x=s*lerp(sx(z,y),.595,u);
         return[x,y+.008*u,wrapped(x,z)];
       },gasket,s>0,'inner wheel opening return');
+      // Inner wheelhouse closes against the arch return, behind the tyre.
+      surface(sideBody,6,54,(u,v)=>{
+        const z=zz+(archEnd+.015)*(2*v-1);
+        const y=lerp(sill(z)-.009,Math.max(.475,archAt(z)+.012),u);
+        return [s*.595,y,z];
+      },black,s<0,'wheelhouse inboard shield');
+      for(const end of [-1,1])surface(sideBody,8,8,(u,v)=>{
+        const z=zz+end*lerp(archEnd,archFall,v);
+        const y=lerp(sill(z)-.002,archAt(z)+.004,v);
+        return [s*lerp(.593,sx(z,y)-.008,u),y,z];
+      },black,end*s<0,'wheelhouse end flange');
       surface(sideBody,10,46,(u,v)=>{
         const a=lerp(isFront?.40:.53,Math.PI-(isFront?.39:.57),v);
         const taper=Math.sin(v*Math.PI)**.62;
@@ -180,8 +196,14 @@ export function build(T,root,{density=1,lite=false}={}) {
     },mat,true);
   }
   topzone(zRear,-1.47,z=>-BW(z),BW,silver,sideBody,37,35);
-  topzone(-1.47,-1.075,z=>-BW(z),BW,silver,sideBody,37,13);
-  topzone(.312,hoodBack,z=>-BW(z),BW,silver,sideBody,37,9);
+  for(const [a,b,depth] of [[-1.47,-1.075,.078],[.312,hoodBack,.074]]){
+    surface(sideBody,54,15,(u,v)=>{
+      const z=lerp(a,b,v),x=(2*u-1)*BW(z),p=top(x,z);
+      const fade=smooth((.618-Math.abs(x))/.042)*smooth((z<0?z-a:b-z)/.049);
+      p[1]-=depth*fade;
+      return p;
+    },silver,true,'recess under trimmed window base');
+  }
   topzone(hoodNose,zNose,z=>-BW(z),BW,silver,sideBody,37,15);
   topzone(hoodBack,hoodNose,z=>-BW(z),z=>-hoodW(z)-.004,silver,sideBody,13,39);
   topzone(hoodBack,hoodNose,z=>hoodW(z)+.004,BW,silver,sideBody,13,39);
@@ -264,16 +286,107 @@ export function build(T,root,{density=1,lite=false}={}) {
     };
     function wz(t,v){return lerp(za+.018*Math.abs(t/amax)**4,zb-.021*Math.abs(t/amax)**4,v);}
     surface(cab,43,24,(u,v)=>{const t=lerp(-amax,amax,u);return windowPt(t,wz(t,v));},glass,true,kind+' windscreen');
+    // The exterior glazing sits over the structural surround. Give the inside
+    // its own smoke finish; the outer wiper arms must never pass through it.
+    surface(cab,43,24,(u,v)=>{
+      const t=lerp(-amax,amax,u);
+      return windowPt(t,wz(t,v),-.007);
+    },glass,false,kind+' interior glazing');
+    for(const v of [0,1])tube(cab,pts(50,u=>{
+      const t=lerp(-amax,amax,u);return windowPt(t,wz(t,v),-.010);
+    }),.007,gasket,48,6);
+    if(kind==='front')for(const side of [-1,1]){
+      const blade=(u,offset)=>{
+        const t=side*lerp(.112,.841,u);
+        return windowPt(t,wz(t,.85-.037*Math.sin(u*Math.PI)),offset);
+      };
+      tube(cab,pts(22,u=>blade(u,.014)),.005,gasket,23,6);
+      tube(cab,pts(22,u=>blade(u,.019)),.003,chrome,23,6);
+      const base=top(side*.26,.488);base[1]+=.005;
+      cyl(cab,darkMetal,...base,.011,.013,'y',18);
+      tube(cab,[base,[side*.257,.899,.48],blade(.42,.024)],.0045,chrome,12,6);
+    }
     const outline=[...pts(38,u=>{const t=lerp(-amax,amax,u);return windowPt(t,wz(t,0),.010);}),
       ...pts(10,v=>windowPt(amax,wz(amax,v),.010)).slice(1),
       ...pts(38,u=>{const t=lerp(amax,-amax,u);return windowPt(t,wz(t,1),.010);}).slice(1),
       ...pts(10,v=>windowPt(-amax,wz(-amax,1-v),.010)).slice(1)];
     tube(cab,outline,.012,gasket,94,5);tube(cab,outline.map(p=>[p[0],p[1]+.005,p[2]+(kind==='front'?.003:-.003)]),.006,chrome,94,5);
   }
-  // A subtle crease at the forward cowl carries the chrome wipers.
+  const mix3=(a,b,t)=>a.map((x,i)=>lerp(x,b[i],t));
+  // Pressed quarter panels and scuttle cheeks follow the edge of each glass surround.
   for(const s of [-1,1]){
-    tube(cab,[[s*.063,.91,.429],[s*.288,.922,.428],[s*.450,.904,.434]],.006,chrome,14,6);
-    tube(cab,[[s*.254,.884,.483],[s*.218,.898,.463],[s*.184,.917,.430]],.005,chrome,8,6);
+    for(const front of [false,true]){
+      const edge=front?cabB:cabA, stop=front?.455:-1.48, sign=front?1:-1;
+      const cheek=(u,v)=>{
+        const z=lerp(edge,stop,v),a=cf(z,s*thetaR);
+        const ze=z+(front?doorB-cabB:doorA-cabA)*(1-v)**2;
+        const b=sp(s,ze,Math.max(shoulder(ze),archAt(ze)));
+        const q=mix3(a,b,u);
+        q[0]+=s*.034*Math.sin(u*Math.PI)*u;
+        q[1]+=.035*Math.sin(u*Math.PI);
+        // Fade the shoulder into the original deck outside the door opening.
+        const blend=smooth((v-(front?.36:.3))/(front?.61:.64))*smooth(u/.38);
+        q[1]=Math.max(archAt(q[2]),lerp(q[1],upper(q[0],ze)-.006,blend));
+        return q;
+      };
+      surface(sideBody,17,24,cheek,silver,s*sign>0,'formed shoulder at door shut');
+      // Folded edge into the cabin. The inner liner extends to the footwell / luggage shelf.
+      const shut=(u,v)=>mix3(cheek(u,0),[s*.579,lerp(cf(edge,s*thetaR)[1]-.018,.537,u),edge+.044*sign],v);
+      surface(sideBody,17,7,shut,silverDark,s<0,'door jamb return');
+      tube(sideBody,pts(18,u=>shut(u,.08)),.006,gasket,20,6);
+      surface(sideBody,18,6,(u,v)=>{
+        const p=cf(lerp(edge,stop,u),s*thetaR);
+        return mix3(p,[s*.575,front?.65:.695,p[2]],v);
+      },leather,s<0,'quarter interior trim');
+      // Fold the cut edge of each fixed pillar inward, following the glazing.
+      const rebate=(t,u)=>{
+        const p=cf(edge,s*t);
+        return [p[0]-s*.023*Math.sin(t)*u,p[1]-.024*Math.cos(t)*u,p[2]+sign*.012*u];
+      };
+      surface(cab,22,5,(u,v)=>rebate(lerp(thetaH,thetaR,u),v),silverDark,s<0,'pillar flange');
+      tube(cab,pts(26,u=>rebate(lerp(thetaH,thetaR,u),.7)),.006,gasket,28,6);
+    }
+    surface(cab,5,38,(u,v)=>{
+      const p=cf(lerp(cabA,cabB,v),s*thetaH);
+      return [p[0]-s*.005*u,p[1]-.025*u,p[2]];
+    },silverDark,s<0,'roof hinge rail');
+  }
+  // Low shelf over the rear bulkhead. The leading edge rounds down into
+  // the upholstery and follows both seat backs, then returns into the quarters.
+  const shelfPt=(u,v)=>{
+    const t=2*u-1,side=t*t;
+    const x=t*lerp(.599,.588,v);
+    const z=lerp(-.947-.063*side,-1.468+.012*side,v);
+    const y=.742+.067*smooth(v)+.018*side-.013*(1-v)**7;
+    return [x,y,z];
+  };
+  surface(sideBody,42,20,shelfPt,shelfFelt,false,'tailored rear shelf');
+  surface(sideBody,42,8,(u,v)=>{
+    const [x,y,z]=shelfPt(u,0);
+    return [x,lerp(y,.684,v),z+.008*Math.sin(v*Math.PI*.8)];
+  },leather,true,'rounded leather bulkhead return');
+  // Wrap both shelf corners up to the curved window reveal.
+  for(const edge of [0,1])surface(sideBody,22,6,(u,v)=>{
+    const a=shelfPt(edge,u);
+    const b=cf(lerp(cabA,-1.48,u),(edge?1:-1)*thetaR);
+    return mix3(a,b,smooth(v));
+  },shelfFelt,!!edge,'quarter shelf fillet');
+  tube(sideBody,pts(44,u=>shelfPt(u,0)),.0035,dashHide,44,6);
+  for(const [z,dir] of [[cabA,-1],[cabB,1]]){
+    surface(cab,36,8,(u,v)=>{
+      const p=cf(z+dir*(dir>0?.178:.539),lerp(-thetaR,thetaR,u));
+      return [p[0],lerp(p[1],dir>0?.816:.738,v),p[2]-dir*.04*v];
+    },windowSeal,dir>0,'glass base return');
+  }
+  for(const s of [-1,1]){
+    // Seal beneath the hinge and alongside the door step.
+    tube(sideBody,pts(52,t=>{
+      const z=lerp(doorA,doorB,t),y=sideHigh(z);
+      return [s*(sx(z,y)-.009),y+.002,z];
+    }),.009,gasket,56,6);
+  }
+  // Cowl vents remain outside the glazing.
+  for(const s of [-1,1]){
     for(let i=0;i<6;i++)tube(cab,[[s*(.071+i*.052),.884,.479],[s*(.077+i*.052),.882,.498]],.005,chrome,1,5);
   }
   const doors=[];
@@ -282,32 +395,85 @@ export function build(T,root,{density=1,lite=false}={}) {
     const carrier=group(root,(s<0?'Left':'Right')+' removable door assembly');
     const d=group(carrier,(s<0?'Left':'Right')+' gullwing hinge');
     let zmid=(cabA+cabB)*.5;
-    const hp0=cf(zmid,s*thetaH);d.position.set(hp0[0],hp0[1],zmid);
+    // One straight line through both pintles. The roof itself curves away at the ends.
+    const hp0=cf(zmid,s*thetaH);
+    d.position.set(hp0[0],hp0[1]+.007,zmid);
     const rel=(q)=>[q[0]-d.position.x,q[1]-d.position.y,q[2]-d.position.z];
     function fz(t,v) {
-      // The seam curves at the forward and rear lower corners rather than a square cut.
-      const k=smooth((t-1.09)/.46);
-      return lerp(cabA+.013+.008*k,cabB-.013-.004*k,v);
+      // Keep a four millimetre reveal against each fixed pillar.
+      return lerp(cabA+.004,cabB-.004,v);
     }
     const roofD=(t,v,pad=0)=>{
       const q=cf(fz(t,v),s*t);
       q[0]+=s*pad*Math.sin(t);q[1]+=pad*Math.cos(t);
       return rel(q);
     };
+    // Fixed fork and pin on the roof, central knuckle and bent leaf on the door.
+    // All door coordinates below are local to the pin axis. The two halves
+    // therefore separate only when the entire door carrier is removed.
+    const hinges=[];
+    for(const z of [-.678,-.038]){
+      const pinX=d.position.x, pinY=d.position.y, dz=z-zmid;
+      const a=cf(z,s*(thetaH-.062)), b=cf(z,s*(thetaH+.11));
+      const base=[a[0],a[1]-.006,z], shoe=rel([b[0],b[1]-.009,z]);
+      const center=[pinX,pinY,z];
+      const eye=[0,0,dz];
+      hinges.push({center,eye,shoe});
+      // Roof shoe and the two cheeks of the clevis.
+      const plate=softbox(cab,silverDark,...base,.061,.014,.112,.006);
+      plate.rotation.z=-s*.186;
+      for(const offset of [-.039,.039]){
+        const seat=[base[0],base[1]+.002,z+offset];
+        const trunnion=[pinX,pinY,z+offset];
+        beam(cab,seat,trunnion,.012,darkMetal);
+        cyl(cab,metal,...trunnion,.015,.022,'z',20);
+        cyl(cab,chrome,seat[0]-s*.016,seat[1]+.008,seat[2],.005,.005,'y',12);
+      }
+      cyl(cab,chrome,...center,.008,.112,'z',20);
+      cyl(d,metal,...eye,.016,.055,'z',20);
+      for(const k of [-1,1])ring(d,chrome,0,0,dz+k*.023,.016,.0018,'z',20);
+      const elbow=[s*.031,-.009,dz];
+      for(const offset of [-.011,.011]){
+        const p=[0,0,dz+offset],q=[elbow[0],elbow[1],dz+offset],r=[shoe[0],shoe[1],dz+offset];
+        beam(d,p,q,.0105,metal);beam(d,q,r,.0105,metal);
+        ell(d,metal,...q,.0106,.0106,.0106);
+      }
+      // Inside cheek links the pin to the underside of the reinforced rail.
+      // From the passenger side the outer strap is hidden by the raised door.
+      const inner=[shoe[0]-s*.008,shoe[1]-.018,dz];
+      const bend=[s*.017,inner[1]-.022,dz];
+      beam(d,eye,bend,.013,metal);
+      beam(d,bend,inner,.013,metal);
+      cyl(d,metal,...bend,.013,.03,'z',18);
+      cyl(d,chrome,...bend,.007,.034,'z',16);
+      const backing=softbox(d,metal,...inner,.041,.012,.068,.005);
+      backing.rotation.z=-s*.29;
+      for(const offset of [-.04,.04]){
+        const anchor=[pinX-s*.029,a[1]-.02,z+offset];
+        beam(cab,anchor,[pinX,pinY,z+offset],.011,metal);
+        beam(cab,anchor,[base[0],base[1],z+offset],.009,darkMetal);
+      }
+      const leaf=softbox(d,darkMetal,...shoe,.052,.015,.073,.005);
+      leaf.rotation.z=-s*.29;
+      for(const off of [-.023,.023])cyl(d,chrome,shoe[0],shoe[1]-.008,dz+off,.005,.004,'y',12);
+    }
+    // Turned lip behind the upper door skin, visible from the cabin.
+    surface(d,6,31,(u,v)=>roofD(lerp(thetaH+.005,.523,u),v,-.018),silverDark,s<0,'inner hinge reinforcement');
+    tube(d,pts(34,v=>roofD(.51,v,-.019)),.005,gasket,34,6);
     const tA=.531,tB=1.520, area=(t,v,offset)=>{
       // Silver window surround; center glazing is separate solid glass.
       const a=.075+.026*smooth((t-.97)/.42),b=.920-.081*smooth((t-1.20)/.33);
       return roofD(t,lerp(a,b,v),offset);
     };
-    surface(d,24,31,(u,v)=>roofD(lerp(thetaH+.009,thetaR,u),v),silver,s===1,'gullwing roof press');
+    surface(d,24,31,(u,v)=>roofD(lerp(thetaH+.005,thetaR,u),v),silver,s===1,'gullwing roof press');
     surface(d,24,29,(u,v)=>area(lerp(tA,tB,u),v,.009),glass,s===1,'side glass');
     const line=[...pts(34,v=>area(tA,v,.012)),...pts(14,u=>area(lerp(tA,tB,u),1,.012)).slice(1),
       ...pts(34,v=>area(tB,1-v,.012)).slice(1),...pts(14,u=>area(lerp(tB,tA,u),0,.012)).slice(1)];
     tube(d,line,.010,gasket,94,5);tube(d,line.map(q=>[q[0]+s*.005,q[1]+.003,q[2]]),.0045,chrome,94,5);
 
     const lowD=(u,v,inside=0)=>{
-      const z=lerp(cabA+.012,cabB-.012,v);
-      const doorZ=lerp(doorA+.014,doorB-.014,v);
+      const z=fz(thetaR,v);
+      const doorZ=lerp(doorA+.005,doorB-.005,v);
       const zBlend=lerp(z,doorZ,smooth(u));
       const topPoint=cf(z,s*thetaR);
       const base=sp(s,doorZ,sideHigh(doorZ)+.010,.0005);
@@ -318,6 +484,28 @@ export function build(T,root,{density=1,lite=false}={}) {
       q.x-=s*inside;
       return rel([q.x,q.y,q.z]);
     };
+    // Rolled door edges move with the hinge, fixed weatherstrips stay on the body.
+    const absolute=p=>[p[0]+d.position.x,p[1]+d.position.y,p[2]+d.position.z];
+    for(const v of [0,1]){
+      const end=v?cabB:cabA,sign=v?1:-1;
+      surface(d,24,5,(u,w)=>roofD(lerp(thetaH,thetaR,u),v,-.019*w),silverDark,s<0,'folded upper door rim');
+      surface(cab,24,5,(u,w)=>{
+        const t=lerp(thetaH,thetaR,u),p=cf(end,s*t);
+        return [p[0]-s*.006*Math.sin(t),p[1]-.006*Math.cos(t),p[2]-sign*.016*w];
+      },gasket,s<0,'upper shut seal');
+      surface(d,20,5,(u,w)=>lowD(u,v,.024*w),silverDark,s<0,'door end cap');
+      surface(sideBody,20,7,(u,w)=>{
+        const p=absolute(lowD(u,v,.006));
+        const z=v?doorB:doorA;
+        const q=mix3(cf(end,s*thetaR),sp(s,z,shoulder(z)),u);
+        q[0]+=s*.034*Math.sin(Math.PI*u)*u;
+        q[1]+=.035*Math.sin(Math.PI*u);
+        return mix3(q,p,w);
+      },silver,s<0,'shaped shut face');
+    }
+    surface(d,6,37,(u,v)=>lowD(1,v,.024*u),silverDark,s<0,'lower door fold');
+    surface(d,6,37,(u,v)=>lowD(0,v,.024*u),leather,s<0,'window ledge');
+    surface(d,5,31,(u,v)=>roofD(thetaH+.005,v,-.018*u),gasket,s<0,'hinge edge');
     surface(d,20,37,(u,v)=>lowD(u,v),silver,s>0,'outer aluminium lower door');
     surface(d,14,25,(u,v)=>lowD(u,v,.024),leather,s<0,'interior door card');
     tube(d,pts(22,v=>lowD(.99,v,.001)),.006,gasket,27,6);
@@ -326,7 +514,7 @@ export function build(T,root,{density=1,lite=false}={}) {
     tube(d,[ha,handle,hb],.009,chrome,13,7);
     const handrail=lowD(.29,.50,.042);
     tube(d,[[handrail[0],handrail[1]-.016,handrail[2]-.10],handrail,[handrail[0],handrail[1]-.017,handrail[2]+.086]],.011,chrome,13,6);
-    doors.push({object:d,axis:'z',open:s*1.43});
+    doors.push({object:d,axis:'z',open:s*1.43,hinges});
     doorShells.push(carrier);
   }
 
@@ -359,7 +547,7 @@ export function build(T,root,{density=1,lite=false}={}) {
     beam(face,[x,y-l,frontF(x,y-l)+.020],[x,y+l,frontF(x,y+l)+.020],.0016,darkMetal);
   }
   star(face,0,.47,frontF(0,.470)+.059,.110);
-  star(face,0,.654,2.139,.018);
+
   for(const s of [-1,1]){
     const x=s*.621,y=.602,z=wallZ(x,y,zNose,1);
     // Lamp contact is derived from the same curved skin as the nose, not a guessed Z.
@@ -520,6 +708,27 @@ export function build(T,root,{density=1,lite=false}={}) {
     wheels.push({object:g,offset:[s*.55,0,z>0?.11:-.09]});
   }
 
+  // Recessed bonnet gutters and shaped inner wings, attached to the fixed shell.
+  for(const s of [-1,1]){
+    const lip=(z,u)=>{
+      const q=top(s*(hoodW(z)+.005-.031*u),z);
+      q[1]-=.002+.028*smooth(u);
+      return q;
+    };
+    surface(sideBody,8,39,(u,v)=>lip(lerp(hoodBack,hoodNose,v),u),silverDark,s<0,'bonnet gutter');
+    tube(sideBody,pts(40,v=>lip(lerp(hoodBack,hoodNose,v),.8)),.005,gasket,40,5);
+    surface(sideBody,12,39,(u,v)=>{
+      const a=lip(lerp(hoodBack,hoodNose,v),1);
+      return mix3(a,[s*.468,.363,a[2]],u);
+    },silverDark,s<0,'engine inner wing');
+  }
+  for(const z of [hoodBack,hoodNose]){
+    const rim=t=>top(t*(hoodW(z)+.006),z);
+    surface(sideBody,32,10,(u,v)=>{
+      const a=rim(2*u-1);
+      return mix3(a,[lerp(-.481,.481,u),.365,z===hoodBack?.573:1.894],v);
+    },darkMetal,z===hoodBack,'radiator or firewall closing panel');
+  }
   // Bronze-grey cast straight-six, dry-sump installation inspired by the M198.
   const bay=group(root,'Engine bay • rails, bulkhead and visible hoses');
   softbox(bay,liner,0,.376,1.236,.973,.033,1.362,.012);
@@ -573,12 +782,12 @@ export function build(T,root,{density=1,lite=false}={}) {
       const y=sideHigh(zw)-.020;
       return[side*(sx(zw,y)-.111),y,z];
     };
-    surface(tub,16,36,(u,v)=>{
+    surface(tub,12,68,(u,v)=>{
       const z=lerp(-1.039,.487,v),a=skin(z);
-      const x=lerp(side*.583,a[0]+side*.023,smooth(u));
+      const x=lerp(side*.583,a[0]+side*.023,smooth(u)**2);
       const y=lerp(.340,a[1]+.010,u);
       return[x,y,z];
-    },liner,side>0,'inner sill and front kick panel');
+    },leather,side>0,'inner sill and front kick panel');
     tube(tub,pts(30,t=>{
       const z=lerp(-1.031,.446,t),p=skin(z);return[p[0]+side*.014,p[1]+.002,z];
     }),.009,leather,31,6);
@@ -600,8 +809,8 @@ export function build(T,root,{density=1,lite=false}={}) {
     return[x,y,lerp(.446,.540,smooth(v))];
   },liner,false,'full width inclined toe board');
   surface(tub,29,14,(u,v)=>{
-    const x=lerp(-.606,.606,u),y=lerp(.357,.754,v);
-    return[x,y,lerp(-.983,-1.078,smooth(v))];
+    const x=lerp(-.606,.606,u),y=lerp(.357,.722,v);
+    return[x,y,lerp(-.983,-1.043,smooth(v))];
   },leather,true,'upholstered rear bulkhead');
   for(let i=0;i<3;i++){
     const x=lerp(-.404,-.235,i/2), z=.362-.025*(i===2);
@@ -610,18 +819,96 @@ export function build(T,root,{density=1,lite=false}={}) {
     for(let j=0;j<3;j++)beam(tub,[x-.016,.413+j*.012,z-.012],[x+.016,.413+j*.012,z-.012],.0017,metal);
   }
   softbox(cabinTrim,leather,0,.544,-.997,1.118,.339,.133,.045);
-  softbox(cabinTrim,leather,0,.698,.276,1.123,.158,.239,.045);
-  softbox(cabinTrim,silver,0,.759,.283,1.114,.085,.180,.037);
-  softbox(cabinTrim,leather,0,.735,.117,1.099,.080,.073,.031);
-  const dash=group(cabinTrim,'Instruments');dash.position.set(-.248,.739,.146);dash.rotation.x=-.12;
-  for(const [x,y,r] of [[-.113,0,.056],[.024,.007,.066],[.158,-.013,.040],[.252,-.015,.029]]){
-    cyl(dash,chrome,x,y,0,r,.024,'z',34);cyl(dash,black,x,y,-.014,r*.90,.014,'z',31);
-    for(let i=0;i<8;i++){
-      const a=(30+i*39)*rad,start=r*.68,end=r*.81;
-      beam(dash,[x+Math.cos(a)*start,y+Math.sin(a)*start,-.022],[x+Math.cos(a)*end,y+Math.sin(a)*end,-.022],.0017,white);
-    }
-    beam(dash,[x,y,-.023],[x+r*.68,y+r*.17,-.023],.0025,ivory);
+  // Stitch the dashboard ends to the existing padded quarter trim.
+  for(const side of [-1,1]){
+    surface(cabinTrim,14,7,(u,v)=>{
+      const q=cf(lerp(cabB,.456,u),side*thetaR);
+      return mix3([side*.576,.766,q[2]-.051],[q[0],q[1]-.001,q[2]],v);
+    },dashHide,side===1,'dashboard end return');
   }
+  // Driver-facing fascia and instrument bezels use the same plane. A narrow
+  // rolled top follows the binnacle and blends up to the scuttle under the glass.
+  const dash=group(cabinTrim,'Instrument fascia');
+  dash.position.set(0,.746,.151);dash.rotation.x=.11;
+  const lipY=x=>.061+.026*Math.exp(-(((x+.303)/.187)**4))-.009*(x/.58)**4;
+  const fascia=(u,v)=>{
+    const x=lerp(-.585,.585,u);
+    return [x,lerp(-.121,lipY(x),v),.001+.042*(x/.585)**10];
+  };
+  surface(dash,56,9,fascia,leather,false,'instrument mounting plane');
+  surface(dash,56,9,(u,v)=>{
+    const a=fascia(u,0);
+    return [a[0],a[1]-.012*Math.sin(v*Math.PI),a[2]+.204*v];
+  },leather,true,'lower dash return');
+  const roll=(u,v)=>{
+    const [x,y,z]=fascia(u,1),ang=v*Math.PI*.5;
+    return [x,y+.013*Math.sin(ang),z+.017*(1-Math.cos(ang))];
+  };
+  surface(dash,56,7,roll,dashHide,false,'radiused instrument brow');
+  const upperPad=(u,v)=>{
+    const [x,y,z]=roll(u,1);
+    const q=lerp(z,.303-.009*(x/.585)**2,v);
+    const target=.866-.005*(x/.585)**2;
+    return [x,lerp(y,(target-.746+Math.sin(.11)*q)/Math.cos(.11),smooth(v))+.005*Math.sin(Math.PI*v),q];
+  };
+  surface(dash,56,20,upperPad,dashHide,true,'contoured dashboard');
+  for(const end of [0,1]){
+    surface(dash,20,7,(u,v)=>{
+      const q=upperPad(end,u);
+      return [q[0],lerp(q[1],-.122,v),q[2]];
+    },dashHide,end===1,'dashboard cheek');
+    surface(dash,20,6,(u,v)=>{
+      const a=upperPad(end,u);
+      const b=cf(lerp(cabB,.456,u),(end?1:-1)*thetaR);
+      const y=b[1]-.746,z=b[2]-.151;
+      return mix3(a,[b[0],y*Math.cos(.11)+z*Math.sin(.11),z*Math.cos(.11)-y*Math.sin(.11)],v);
+    },dashHide,end===0,'A-pillar pad fillet');
+  }
+  // Speedometer (distance counter) and tachometer (upper limit band).
+  // Small pressure and temperature gauges use short arcs.
+  function gauge(x,y,r,kind,steps,needle){
+    const z=fascia((x+.585)/1.17,.5)[2];
+    const small=r<.05;
+    const dial=group(dash,kind);dial.position.set(x,y,z);
+    cyl(dial,darkMetal,0,0,-.002,r,.014,'z',42);
+    cyl(dial,black,0,0,-.010,r*.947,.006,'z',44);
+    ring(dial,chrome,0,0,-.012,r*.948,.003,'z',52);
+    const mark=(frac,len,depth=-.0137)=>{
+      const a=lerp(small?2.69:3.79,small?.45:-.65,frac);
+      return [-r*len*Math.cos(a),r*len*Math.sin(a),depth];
+    };
+    for(let i=0;i<=steps;i++){
+      const major=i%(small?2:5)===0;
+      beam(dial,mark(i/steps,major?.64:.76),mark(i/steps,.85),major?.00115:.00058,ivory);
+    }
+    // Stroke numerals remain legible in the software renderer without textures.
+    if(!small){
+      const labels=kind==='speedometer'?['0','60','120','180','240']:['0','2','4','6','8'];
+      const segments=['abcdef','bc','abged','abgcd','fgbc','afgcd','afgecd','abc','abcdefg','abfgcd'];
+      const strokes={a:[0,1,1,1],b:[1,1,1,0],c:[1,0,1,-1],d:[0,-1,1,-1],e:[0,0,0,-1],f:[0,1,0,0],g:[0,0,1,0]};
+      labels.forEach((label,i)=>{
+        const [x,y]=mark(i/4,.494);
+        for(let j=0;j<label.length;j++){
+          const cx=x-(j-(label.length-1)*.5)*.0057;
+          const at=(a,b)=>[cx+(.5-a)*.0036,y+b*.0037,-.0144];
+          for(const seg of segments[+label[j]]){
+            const [a,b,c,d]=strokes[seg];beam(dial,at(a,b),at(c,d),.00049,white);
+          }
+        }
+      });
+    }
+    if(kind==='tachometer')tube(dial,pts(15,t=>mark(.80+.2*t,.887)),.0023,silver,17,5);
+    if(kind==='speedometer'){
+      box(dial,darkMetal,0,-.034,-.014,.039,.010,.001);
+      for(let i=-2;i<=2;i++)ring(dial,ivory,i*.0066,-.034,-.015,.0022,.00058,'z',10).scale.y=1.35;
+    }
+    beam(dial,[0,0,-.016],mark(needle,.76,-.016),.00135,ivory);
+    cyl(dial,chrome,0,0,-.017,.004,.004,'z',14);
+  }
+  gauge(-.381,.009,.065,'speedometer',40,.055);
+  gauge(-.229,.009,.065,'tachometer',35,.115);
+  gauge(-.104,-.003,.038,'oil pressure',10,.62);
+  gauge(-.013,-.003,.036,'coolant temperature',12,.42);
   const steering=group(cabinTrim,'Ivory steering wheel');steering.position.set(-.305,.776,-.053);steering.rotation.x=-.37;
   ring(steering,ivory,0,0,0,.147,.012,'z',46);ring(steering,chrome,0,0,-.002,.132,.003,'z',45);
   for(const a of [20,160,270])beam(steering,[0,0,0],[.130*Math.cos(a*rad),.130*Math.sin(a*rad),0],.0068,chrome);
@@ -633,15 +920,15 @@ export function build(T,root,{density=1,lite=false}={}) {
     const back=softbox(cabinTrim,leather,x,.606,-.744,.427,.406,.149,.063);back.rotation.x=-.230;
     for(let j=-3;j<=3;j++){
       const r=x+j*.045;
-      tube(cabinTrim,[[r,.486,-.677],[r,.492,-.425],[r,.482,-.218]],.0019,piping,10,5);
-      tube(cabinTrim,[[r,.504,-.663],[r,.624,-.680],[r,.757,-.713]],.0021,piping,10,5);
+      tube(cabinTrim,[[r,.489,-.628],[r,.489,-.425],[r,.489,-.236]],.0019,piping,10,5);
+      tube(cabinTrim,[[r,.506,-.644],[r,.624,-.672],[r,.741,-.699]],.0021,piping,10,5);
     }
     tube(cabinTrim,[[x-.17,.469,-.665],[x-.192,.471,-.417],[x-.166,.467,-.207],[x+.151,.466,-.203],[x+.191,.468,-.430],[x+.160,.469,-.656]],.0048,piping,26,6);
   }
   softbox(cabinTrim,leather,0,.463,-.29,.185,.163,.677,.053);
   tube(cabinTrim,[[0,.530,-.129],[.007,.591,-.146],[.016,.636,-.184]],.0085,chrome,9,6);ell(cabinTrim,ivory,.016,.644,-.188,.021,.022,.021);
   softbox(cabinTrim,chrome,.193,.896,.241,.124,.040,.026,.012);
-  beam(cabinTrim,[.194,.878,.245],[.194,.860,.261],.007,darkMetal);
+  beam(cabinTrim,[.194,.881,.245],[.194,.791,.265],.006,darkMetal);
 
   const parts=[
     {object:sideBody,offset:[0,.51,0]},{object:cab,offset:[0,1.025,-.18]},
