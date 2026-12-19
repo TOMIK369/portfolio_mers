@@ -5,6 +5,7 @@ const $=(s)=>document.querySelector(s);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const hero=new URLSearchParams(location.search).get('hero')==='1';
 const bodyPaint=mat=>['burgundy','silver','paint'].includes(mat?.userData?.surface);
+const cabinColor=mat=>['leather','ivory','carpet'].includes(mat?.userData?.surface);
 if(hero)document.documentElement.classList.add('hero-mode');
 let renderer,lite=false;
 try{
@@ -98,7 +99,7 @@ function SoftwareRenderer(){
    const base=255*Math.pow(Math.max(.001,.2126*col.r+.7152*col.g+.0722*col.b),1/2.2);
    const emissive=mat.emissiveIntensity?Math.max(mat.emissive?.r??0,mat.emissive?.g??0,mat.emissive?.b??0)*mat.emissiveIntensity*125:0;
    const isGlass=mat.userData.surface==='glass',isBody=bodyPaint(mat),isChrome=mat.userData.surface==='chrome';
-   const chroma=isBody&&(Math.max(col.r,col.g,col.b)-Math.min(col.r,col.g,col.b)>.018);
+   const chroma=cabinColor(mat)||isBody&&(Math.max(col.r,col.g,col.b)-Math.min(col.r,col.g,col.b)>.018);
    const toSRGB=c=>255*(c<=.0031308?12.92*c:1.055*c**(1/2.4)-.055);
    const [red,green,blue]=chroma?[toSRGB(col.r),toSRGB(col.g),toSRGB(col.b)]:[base,base,base];
    for(let i=0,k=0,j=0;i<position.count;i++,k+=3,j+=6){
@@ -133,7 +134,13 @@ function SoftwareRenderer(){
       }else pf[j+3]=24+Math.min(33,base*.22)+76*diff+75*roofline+91*strip1+46*strip2+27*strip3+37*flank+21*f;
     }else{
       const k1=Math.max(0,.37*nx+.82*ny+.42*nz),k2=Math.max(0,-.55*nx+.57*ny-.60*nz),k3=Math.max(0,-.77*nx+.36*ny+.47*nz);
-      pf[j+3]=Math.min(isChrome?226:255,Math.max(5,base*(.24+.69*k1+.39*k2+.33*k3)+emissive));
+      if(chroma){
+        const light=.56+.46*k1+.26*k2+.22*k3;
+        const sheen=5+9*(1-nv)**2;
+        pf[j+3]=red*light+sheen;
+        pf[j+4]=green*light+sheen;
+        pf[j+5]=blue*light+sheen;
+      }else pf[j+3]=Math.min(isChrome?226:255,Math.max(5,base*(.24+.69*k1+.39*k2+.33*k3)+emissive));
     }
    }
    const count=idx?.count??position.count,id=idx?.array;
@@ -185,7 +192,7 @@ async function launch(){
  const spec=build(T,vehicle,{density,lite,material});
  if(!spec||!vehicle.children.length)throw Error('Модель 300 SL пуста');
  const neutral=new Set();
- vehicle.traverse(m=>{if(m.isMesh)for(const mat of [m.material].flat())if(!bodyPaint(mat))neutral.add(mat);});
+ vehicle.traverse(m=>{if(m.isMesh)for(const mat of [m.material].flat())if(!bodyPaint(mat)&&!cabinColor(mat))neutral.add(mat);});
  for(const mat of neutral){
   for(const col of [mat?.color,mat?.emissive])if(col?.isColor){
    const l=.2126*col.r+.7152*col.g+.0722*col.b;col.setRGB(l,l,l);
